@@ -38,12 +38,17 @@ export const Media: CollectionConfig = {
           return Response.json({ error: 'Unauthorised' }, { status: 401 })
         }
 
+        // POST /api/media/regenerate?only=failed queues just the media whose
+        // processing failed; without it, every media item is queued.
+        const onlyFailed = req.searchParams?.get('only') === 'failed'
+
         const result = await regenerateMedia({
+          onlyFailed,
           payload: req.payload,
         })
 
         return Response.json({
-          message: `Queued ${result.success} media items for regeneration`,
+          message: `Queued ${result.success} ${onlyFailed ? 'failed ' : ''}media items for regeneration`,
           ...result,
         })
       },

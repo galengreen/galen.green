@@ -9,6 +9,8 @@ export interface RegenerateMediaOptions {
   batchSize?: number
   dryRun?: boolean
   logger?: (message: string) => void
+  /** Only queue media whose last processing failed (e.g. a panorama that was too wide). */
+  onlyFailed?: boolean
   runJobs?: boolean
   payload: {
     find: (args: any) => Promise<{ docs: unknown[]; totalDocs: number }>
@@ -31,14 +33,18 @@ export async function regenerateMedia({
   batchSize = 5,
   dryRun = false,
   logger,
+  onlyFailed = false,
   payload,
   runJobs = false,
 }: RegenerateMediaOptions): Promise<RegenerateMediaResult> {
-  logger?.('Fetching media documents...')
+  logger?.(onlyFailed ? 'Fetching media that failed processing...' : 'Fetching media documents...')
+
+  const where = onlyFailed ? { processingStatus: { equals: 'failed' } } : undefined
 
   const { totalDocs } = await payload.find({
     collection: 'media',
     limit: 1,
+    where,
   })
 
   logger?.(`Found ${totalDocs} media documents to process`)
@@ -46,55 +52,60 @@ export async function regenerateMedia({
   let processed = 0
   let failed = 0
   let page = 1
+  const toQueue: MediaDoc[] = []
 
-  while (processed < totalDocs) {
+  // Collect first: queueing changes processingStatus, which would shift the
+  // pages of a `failed` filter while we walk them.
+  while (toQueue.length < totalDocs) {
     const { docs } = await payload.find({
       collection: 'media',
       limit: batchSize,
       page,
+      where,
     })
 
     if (docs.length === 0) {
       break
     }
 
-    for (const media of docs as MediaDoc[]) {
-      processed++
-      const progress = `[${processed}/${totalDocs}]`
-
-      try {
-        logger?.(`${progress} Processing: ${media.filename}`)
-
-        if (dryRun) {
-          logger?.(`  Would regenerate sizes for: ${media.filename}`)
-          continue
-        }
-
-        await payload.update({
-          collection: 'media',
-          id: media.id,
-          data: {
-            processingError: null,
-            processingStatus: 'queued',
-          },
-        })
-
-        await payload.jobs.queue({
-          input: {
-            mediaId: media.id,
-          },
-          queue: MEDIA_PROCESSING_QUEUE,
-          task: MEDIA_PROCESSING_TASK,
-        })
-
-        logger?.('  Queued for regeneration')
-      } catch (error) {
-        logger?.(`  ERROR: ${error instanceof Error ? error.message : 'Unknown error'}`)
-        failed++
-      }
-    }
-
+    toQueue.push(...(docs as MediaDoc[]))
     page++
+  }
+
+  for (const media of toQueue) {
+    processed++
+    const progress = `[${processed}/${totalDocs}]`
+
+    try {
+      logger?.(`${progress} Processing: ${media.filename}`)
+
+      if (dryRun) {
+        logger?.(`  Would regenerate sizes for: ${media.filename}`)
+        continue
+      }
+
+      await payload.update({
+        collection: 'media',
+        id: media.id,
+        data: {
+          processingError: null,
+          processingStatus: 'queued',
+        },
+      })
+
+      await payload.jobs.queue({
+        input: {
+          mediaId: media.id,
+        },
+        queue: MEDIA_PROCESSING_QUEUE,
+        task: MEDIA_PROCESSING_TASK,
+      })
+
+      logger?.('  Queued for regeneration')
+    } catch (error) {
+      logger?.(`  ERROR: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      failed++
+    }
   }
 
   if (!dryRun && runJobs && payload.jobs.run) {

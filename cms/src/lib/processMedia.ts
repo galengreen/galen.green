@@ -2,6 +2,7 @@ import { readFile, rm, writeFile } from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
 import {
+  getTargetDimensions,
   MEDIA_IMAGE_SIZE_DEFINITIONS,
   type GeneratedImageFormat,
   type GeneratedMediaSizeDefinition,
@@ -84,12 +85,21 @@ export async function processMedia({
   const reuseByFormatAndDimensions = new Map<string, GeneratedMediaSize>()
   const sizes: GeneratedMediaSizes = {}
 
+  // Size after EXIF rotation, so the targets match what the browser shows.
+  const metadata = await sharp(originalBuffer).metadata()
+  if (!metadata.width || !metadata.height) {
+    throw new Error(`Could not read the dimensions of ${media.filename}`)
+  }
+  const isRotated = (metadata.orientation ?? 1) >= 5
+  const sourceWidth = isRotated ? metadata.height : metadata.width
+  const sourceHeight = isRotated ? metadata.width : metadata.height
+
   for (const definition of MEDIA_IMAGE_SIZE_DEFINITIONS) {
+    const target = getTargetDimensions(sourceWidth, sourceHeight, definition)
     const pipeline = sharp(originalBuffer).rotate().resize({
-      fit: definition.fit,
-      height: definition.height,
-      width: definition.width,
-      withoutEnlargement: definition.withoutEnlargement,
+      fit: 'fill',
+      height: target.height,
+      width: target.width,
     })
 
     if (definition.format === 'webp') {

@@ -22,11 +22,11 @@ export const RegenerateMediaButton: React.FC = () => {
     closeModal(DRAWER_SLUG)
   }, [closeModal, isRegenerating])
 
-  const handleRegenerate = useCallback(async () => {
+  const handleRegenerate = useCallback(async (onlyFailed: boolean) => {
     setIsRegenerating(true)
 
     try {
-      const response = await fetch('/api/media/regenerate', {
+      const response = await fetch(`/api/media/regenerate${onlyFailed ? '?only=failed' : ''}`, {
         method: 'POST',
         credentials: 'include',
       })
@@ -71,11 +71,23 @@ export const RegenerateMediaButton: React.FC = () => {
             The original files remain usable immediately. Older uploads will regenerate from the
             file currently stored on disk.
           </p>
+          <p>
+            <strong>Only Failed Items</strong> queues just the media whose processing failed (for
+            example a panorama that was too wide before sizes were capped).
+          </p>
           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
             <Button buttonStyle="secondary" size="small" onClick={handleClose}>
               Cancel
             </Button>
-            <Button size="small" onClick={handleRegenerate} disabled={isRegenerating}>
+            <Button
+              buttonStyle="secondary"
+              size="small"
+              onClick={() => handleRegenerate(true)}
+              disabled={isRegenerating}
+            >
+              {isRegenerating ? 'Queueing...' : 'Only Failed Items'}
+            </Button>
+            <Button size="small" onClick={() => handleRegenerate(false)} disabled={isRegenerating}>
               {isRegenerating ? 'Queueing...' : 'Queue Media Regeneration'}
             </Button>
           </div>

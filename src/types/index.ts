@@ -7,6 +7,7 @@ export interface Media {
   url: string
   filename: string
   mimeType: string
+  filesize?: number
   width: number
   height: number
   sizes: {
