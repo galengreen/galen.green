@@ -58,7 +58,11 @@ export const createApp = ViteSSG(
   {
     routes,
     base: import.meta.env.BASE_URL,
-    scrollBehavior(to, _from, savedPosition) {
+    scrollBehavior(to, from, savedPosition) {
+      // Opening or closing a project or post only changes the URL: stay where we are
+      if (from.matched.length > 0 && to.name === 'home' && from.name === 'home') {
+        return false
+      }
       if (to.hash) {
         scrollToHash(to.hash)
         return false

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, inject, type Ref } from 'vue'
+import { computed, onServerPrefetch, ref, watch, inject, type Ref } from 'vue'
 import FooterSection from '@/components/sections/FooterSection.vue'
 import AboutSection from '@/components/sections/AboutSection.vue'
 import BlogSection from '@/components/sections/BlogSection.vue'
@@ -8,10 +8,12 @@ import HeroSection from '@/components/sections/HeroSection.vue'
 import PhotosSection from '@/components/sections/PhotosSection.vue'
 import ProjectsSection from '@/components/sections/ProjectsSection.vue'
 import { useHomeContent } from '@/composables/useHomeContent'
+import { itemPath, useRouteSlug } from '@/composables/useDeepLink'
 import { useImagePreloader } from '@/composables/useImagePreloader'
 import { getImageUrl } from '@/composables/useMedia'
 import { useSeo, toAbsoluteUrl } from '@/composables/useSeo'
-import type { SiteSettings } from '@/types'
+import { api } from '@/services/payload'
+import type { BlogPost, Media, Project, SeoMeta, SiteSettings } from '@/types'
 
 // Image preloader for idle prefetch
 const { prefetchOnIdle, criticalImagesLoaded } = useImagePreloader()
@@ -19,7 +21,62 @@ const { prefetchOnIdle, criticalImagesLoaded } = useImagePreloader()
 // Get site settings from App.vue (already fetched)
 const siteSettings = inject<Ref<SiteSettings | null>>('siteSettings', ref(null))
 
-const { about, projects, blogPosts, photos, githubStats, error, loading } = useHomeContent()
+const { about, projects, blogPosts, photos, githubStats, error, loading, loadContent } =
+  useHomeContent()
+
+// /projects/<slug> and /blog/<slug>: the item open in its lightbox
+const projectSlug = useRouteSlug('projects')
+const postSlug = useRouteSlug('blog')
+const linkedProject = computed(
+  () => projects.value.find((p) => projectSlug.value && p.slug === projectSlug.value) || null,
+)
+const linkedPost = computed(
+  () => blogPosts.value.find((p) => postSlug.value && p.slug === postSlug.value) || null,
+)
+
+// The home page lists only the latest few. A link to an older one fetches it on its own
+// and adds it to the list, so its lightbox can open. (Fetched items are kept, because a
+// refresh of the lists on the client replaces the arrays.)
+const fetchedProjects = new Map<string, Promise<Project | null>>()
+const fetchedPosts = new Map<string, Promise<BlogPost | null>>()
+
+async function ensureLinkedItem(): Promise<void> {
+  await loadContent()
+  const projectWanted = projectSlug.value
+  if (projectWanted && !linkedProject.value) {
+    if (!fetchedProjects.has(projectWanted)) {
+      fetchedProjects.set(projectWanted, api.projects.getBySlug(projectWanted).catch(() => null))
+    }
+    const project = await fetchedProjects.get(projectWanted)
+    if (project && !projects.value.some((p) => p.id === project.id)) {
+      projects.value.push(project)
+    }
+  }
+  const postWanted = postSlug.value
+  if (postWanted && !linkedPost.value) {
+    if (!fetchedPosts.has(postWanted)) {
+      fetchedPosts.set(postWanted, api.blogPosts.getBySlug(postWanted).catch(() => null))
+    }
+    const post = await fetchedPosts.get(postWanted)
+    if (post && !blogPosts.value.some((p) => p.id === post.id)) {
+      blogPosts.value.push(post)
+    }
+  }
+}
+
+if (import.meta.env.SSR) {
+  onServerPrefetch(ensureLinkedItem)
+} else {
+  watch(
+    [projectSlug, postSlug, projects, blogPosts, () => loading.value.projects, () => loading.value.blog],
+    () => {
+      const wantsProject = projectSlug.value && !loading.value.projects && !linkedProject.value
+      const wantsPost = postSlug.value && !loading.value.blog && !linkedPost.value
+      if (wantsProject || wantsPost) void ensureLinkedItem()
+    },
+    { immediate: true },
+  )
+}
 
 // Computed helpers for site settings
 const siteName = computed(() => ({
@@ -46,10 +103,42 @@ const ogImageUrl = computed(() => {
 })
 const personImageUrl = computed(() => toAbsoluteUrl(getImageUrl(about.value?.photo, 'lg')))
 
+// Per-item SEO, from the fields Payload's SEO plugin fills in, else the item itself
+const stripSiteName = (title?: string | null) => title?.replace(/\s*\|\s*Galen Green\s*$/, '')
+const seoImageUrl = (meta: SeoMeta | undefined, fallback: Media | undefined) => {
+  const image = meta?.image && typeof meta.image === 'object' ? meta.image : fallback
+  return image ? toAbsoluteUrl(getImageUrl(image, 'lg')) : undefined
+}
+const linkedItemSeo = computed(() => {
+  const project: Project | null = linkedProject.value
+  if (project) {
+    return {
+      title: stripSiteName(project.meta?.title) || project.title,
+      description: project.meta?.description || project.excerpt,
+      image: seoImageUrl(project.meta, project.images?.[0]?.image),
+      path: itemPath('projects', project.slug),
+    }
+  }
+  const post: BlogPost | null = linkedPost.value
+  if (post) {
+    return {
+      title: stripSiteName(post.meta?.title) || post.title,
+      description: post.meta?.description || post.excerpt,
+      image: seoImageUrl(post.meta, post.coverImage),
+      path: itemPath('blog', post.slug),
+    }
+  }
+  return null
+})
+
 useSeo({
-  description: computed(() => siteSettings.value?.seo?.description),
-  ogImage: ogImageUrl,
-  ogType: 'profile',
+  title: computed(() => linkedItemSeo.value?.title),
+  description: computed(
+    () => linkedItemSeo.value?.description || siteSettings.value?.seo?.description,
+  ),
+  ogImage: computed(() => linkedItemSeo.value?.image || ogImageUrl.value),
+  ogType: computed(() => (linkedItemSeo.value ? 'article' : 'profile')),
+  path: computed(() => linkedItemSeo.value?.path || '/'),
   socials: computed(() => siteSettings.value?.socials),
   personImage: personImageUrl,
   jobTitle: computed(() => siteSettings.value?.seo?.jobTitle),

@@ -1,85 +1,73 @@
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import type { LinkedSection } from '@/router'
 
 /**
- * Composable for hash-based deep links to content items.
- * Updates the URL hash when an item is selected and auto-opens
- * the matching item when the page loads with a hash.
+ * The URL of one project or blog post: /projects/<slug> or /blog/<slug>.
+ */
+export function itemPath(section: LinkedSection, slug: string): string {
+  return `/${section}/${encodeURIComponent(slug)}`
+}
+
+/**
+ * The slug in the current route for this section, if any.
+ */
+export function useRouteSlug(section: LinkedSection) {
+  const route = useRoute()
+  return computed(() => {
+    const slug = route.params.slug
+    return route.params.section === section && typeof slug === 'string' && slug ? slug : null
+  })
+}
+
+/**
+ * Composable for path-based deep links to content items.
  *
- * Hash format: #section/slug (e.g. #blog/my-first-post)
+ * Opening an item changes the URL to /<section>/<slug> (without a new history entry,
+ * as the old #<section>/<slug> links did), and loading or refreshing that URL opens it.
+ * Old #<section>/<slug> links are redirected to the new path.
  */
 export function useDeepLink<T extends { id: string; slug: string }>(
-  section: string,
+  section: LinkedSection,
   items: () => T[],
 ) {
-  const selectedId = ref<string | null>(null)
+  const router = useRouter()
+  const slug = useRouteSlug(section)
+  const legacyPrefix = `#${section}/`
 
-  const hashPrefix = `#${section}/`
-
-  const getSlugFromHash = (): string | null => {
-    if (typeof window === 'undefined') return null
-    const hash = window.location.hash
-    if (hash.startsWith(hashPrefix)) {
-      return hash.slice(hashPrefix.length)
-    }
-    return null
-  }
+  const selectedId = computed(() => {
+    if (!slug.value) return null
+    return items().find((item) => item.slug === slug.value)?.id ?? null
+  })
 
   const open = (id: string) => {
     const item = items().find((i) => i.id === id)
-    selectedId.value = id
-    if (item && typeof history !== 'undefined') {
-      history.replaceState(null, '', `${hashPrefix}${item.slug}`)
+    if (item) {
+      void router.replace(itemPath(section, item.slug))
     }
   }
 
   const close = () => {
-    selectedId.value = null
-    // Restore the section hash so scroll position anchors still work
-    if (typeof history !== 'undefined') {
-      history.replaceState(null, '', `#${section}`)
-    }
+    // Back to the page, with the section hash so the scroll anchor still works
+    void router.replace({ path: '/', hash: `#${section}` })
   }
 
-  const onHashChange = () => {
-    const slug = getSlugFromHash()
-    if (slug) {
-      const item = items().find((i) => i.slug === slug)
-      if (item) {
-        selectedId.value = item.id
-      } else {
-        selectedId.value = null
-      }
-    } else if (typeof window !== 'undefined' && !window.location.hash.startsWith(hashPrefix)) {
-      selectedId.value = null
+  // Old links: /#projects/<slug> → /projects/<slug>
+  const redirectLegacyHash = () => {
+    const hash = window.location.hash
+    if (hash.startsWith(legacyPrefix) && hash.length > legacyPrefix.length) {
+      const legacySlug = decodeURIComponent(hash.slice(legacyPrefix.length))
+      void router.replace(itemPath(section, legacySlug))
     }
   }
-
-  // Auto-open from hash on mount, but only once items are available
-  let stopWatch: (() => void) | null = null
-
-  stopWatch = watch(
-    () => items(),
-    (list) => {
-      if (list.length === 0) return
-      const slug = getSlugFromHash()
-      if (slug) {
-        const item = list.find((i) => i.slug === slug)
-        if (item) {
-          selectedId.value = item.id
-        }
-      }
-      stopWatch?.()
-      stopWatch = null
-    },
-    { immediate: true },
-  )
 
   onMounted(() => {
-    window.addEventListener('hashchange', onHashChange)
+    redirectLegacyHash()
+    window.addEventListener('hashchange', redirectLegacyHash)
   })
 
   onUnmounted(() => {
-    window.removeEventListener('hashchange', onHashChange)
+    window.removeEventListener('hashchange', redirectLegacyHash)
   })
 
   return { selectedId, open, close }

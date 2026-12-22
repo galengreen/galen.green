@@ -43,8 +43,8 @@ export default buildConfig({
       generateImage: ({ doc }) => doc?.coverImage ?? doc?.images?.[0]?.image ?? null,
       generateURL: ({ doc, collectionSlug }) => {
         const slug = doc?.slug ?? ''
-        if (collectionSlug === 'blog-posts') return `${SITE_URL}/#blog/${slug}`
-        if (collectionSlug === 'projects') return `${SITE_URL}/#projects/${slug}`
+        if (collectionSlug === 'blog-posts') return `${SITE_URL}/blog/${slug}`
+        if (collectionSlug === 'projects') return `${SITE_URL}/projects/${slug}`
         return SITE_URL
       },
     }),

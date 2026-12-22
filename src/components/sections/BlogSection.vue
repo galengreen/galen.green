@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatDate } from '@/composables/useMedia'
-import { useDeepLink } from '@/composables/useDeepLink'
+import { itemPath, useDeepLink } from '@/composables/useDeepLink'
 import SectionShell from '@/components/sections/SectionShell.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonText from '@/components/ui/SkeletonText.vue'
@@ -39,20 +39,17 @@ const formatDateLong = (dateString: string) => {
     </div>
 
     <div v-else-if="posts.length" class="blog-list">
-      <article
+      <a
         v-for="post in posts"
         :key="post.id"
         class="blog-item"
-        role="button"
-        tabindex="0"
-        @click="openPost(post.id)"
-        @keydown.enter.prevent="openPost(post.id)"
-        @keydown.space.prevent="openPost(post.id)"
+        :href="itemPath('blog', post.slug)"
+        @click.exact.prevent="openPost(post.id)"
       >
         <time class="blog-date text-subtle">{{ formatDate(post.date) }}</time>
         <h3 class="blog-title">{{ post.title }}</h3>
         <p v-if="post.excerpt" class="blog-excerpt text-muted">{{ post.excerpt }}</p>
-      </article>
+      </a>
     </div>
 
     <EmptyState v-else message="Blog posts coming soon..." />
@@ -93,6 +90,8 @@ const formatDateLong = (dateString: string) => {
 }
 
 .blog-item {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
