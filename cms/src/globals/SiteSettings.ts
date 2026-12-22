@@ -187,8 +187,8 @@ export const SiteSettings: GlobalConfig = {
                   type: 'text',
                   admin: {
                     description:
-                      'Your job title for structured data (e.g., "Software Engineer"). Used in the Person schema for Google Knowledge Panel.',
-                    placeholder: 'e.g., Software Engineer',
+                      'Your job title for structured data (e.g., "AI Software Engineer"). Used in the Person schema for Google Knowledge Panel and in the home page title.',
+                    placeholder: 'e.g., AI Software Engineer',
                   },
                 },
                 {

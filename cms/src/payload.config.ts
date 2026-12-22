@@ -58,7 +58,7 @@ export default buildConfig({
             delete: false,
           },
           description:
-            'Blog posts about software engineering, web development, and personal projects by Galen Green',
+            'Blog posts about AI, AI agents, software engineering and personal projects by Galen Green',
         },
         projects: {
           enabled: {
