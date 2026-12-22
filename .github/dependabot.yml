@@ -1,0 +1,58 @@
+# Dependabot version updates: weekly, grouped so each folder gets one PR a week
+# for minor/patch updates. Security updates are separate and come as soon as an
+# advisory is published (turn on "Dependabot security updates" in the repo settings).
+version: 2
+updates:
+  # Frontend (Vue / Vite)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  # CMS (Payload / Next.js). Payload's packages must move together.
+  - package-ecosystem: npm
+    directory: /cms
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    open-pull-requests-limit: 5
+    groups:
+      payload:
+        patterns: ['payload', '@payloadcms/*']
+      cms-minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ['payload', '@payloadcms/*']
+    ignore:
+      # Payload 3.x doesn't support Next.js 15.5 or 16.0–16.4; move Next with Payload, by hand
+      - dependency-name: next
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  # GitHub Actions in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Base images of the frontend and CMS Dockerfiles
+  - package-ecosystem: docker
+    directories: [/, /cms]
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    ignore:
+      # Stay on Node 22 LTS until it's moved on purpose
+      - dependency-name: node
+        update-types: [version-update:semver-major]

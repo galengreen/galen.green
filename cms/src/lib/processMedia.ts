@@ -1,6 +1,6 @@
 import { readFile, rm, writeFile } from 'fs/promises'
 import path from 'path'
-import sharp from 'sharp'
+import sharp, { type OutputInfo } from 'sharp'
 import {
   getTargetDimensions,
   MEDIA_IMAGE_SIZE_DEFINITIONS,
@@ -51,7 +51,7 @@ const createDerivativeFilename = (
 
 const createSizeEntry = (
   filename: string,
-  info: sharp.OutputInfo,
+  info: OutputInfo,
   mimeType: string,
 ): GeneratedMediaSize => ({
   filename,
