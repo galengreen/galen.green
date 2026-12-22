@@ -1,6 +1,6 @@
 /**
  * Seed data for loading screen messages
- * Self-deprecating dev humour for the loading screen
+ * Light dev humour for the loading screen (nothing that undersells the work)
  *
  * Run with: npx tsx src/seed/loading-messages.ts
  */
@@ -8,7 +8,7 @@
 export const loadingMessages = [
   // Dev Incompetence
   { message: 'Untangling spaghetti code...' },
-  { message: 'Mass googling error messages...' },
+  { message: 'Googling error messages...' },
   { message: 'Asking ChatGPT why this works...' },
   { message: 'Blaming the previous developer (it was me)...' },
   { message: 'Consulting Stack Overflow...' },
@@ -16,7 +16,6 @@ export const loadingMessages = [
   { message: "Wondering why I didn't comment this..." },
   { message: 'Fixing bugs I created yesterday...' },
   { message: 'Pretending I understand regex...' },
-  { message: 'Questioning career choices...' },
 
   // Slow Internet/Loading
   { message: 'Waiting for the slow server I chose...' },
@@ -30,16 +29,12 @@ export const loadingMessages = [
   { message: 'Dial-up noises intensify...' },
   { message: 'Loading... eventually...' },
 
-  // Self-Deprecating
-  { message: "Hoping you don't view source..." },
+  // Making Of
   { message: 'This looked better in my head...' },
-  { message: 'Built with mass amounts of caffeine...' },
-  { message: "I promise I'm a real developer..." },
-  { message: 'Crafted with mass amounts of imposter syndrome...' },
+  { message: 'Built with massive amounts of tea...' },
   { message: "At least it's not Comic Sans..." },
-  { message: 'Professional amateur at work...' },
-  { message: 'Trust me, I have a degree...' },
-  { message: 'Fuelled by coffee and anxiety...' },
+  { message: 'Teaching the agents some manners...' },
+  { message: 'Aligning the model, one prompt at a time...' },
   { message: 'I definitely tested this...' },
 
   // Tech Humour
@@ -49,9 +44,7 @@ export const loadingMessages = [
   { message: 'rm -rf problems...' },
   { message: 'git push --force-ing my way through...' },
   { message: 'npm install patience...' },
-  { message: 'Compiling excuses...' },
   { message: 'Deploying hopes and dreams...' },
-  { message: 'Refactoring my life choices...' },
   { message: "console.log('please work')..." },
 
   // NZ/Local Flavour

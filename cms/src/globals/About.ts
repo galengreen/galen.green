@@ -31,7 +31,7 @@ export const About: GlobalConfig = {
       name: 'subtitle',
       type: 'text',
       admin: {
-        description: 'Subtitle shown below your name (e.g., "Software Engineer & Photographer")',
+        description: 'Subtitle shown below your name (e.g., "AI Software Engineer")',
       },
     },
   ],

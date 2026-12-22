@@ -5,8 +5,9 @@ import type { SocialLink } from '@/types'
 
 const SITE_NAME = 'Galen Green'
 const SITE_URL = 'https://galen.green'
+const DEFAULT_JOB_TITLE = 'AI Software Engineer'
 const DEFAULT_DESCRIPTION =
-  'Galen Green is a software engineer and photographer based in Wellington, New Zealand. Having recently finished his degree at Victoria University of Wellington, specialising in AI, Galen builds full-stack web applications, works with machine learning, and explores autonomous robotics. Browse his projects, blog posts, and photography portfolio.'
+  'Galen Green is an AI software engineer based in Wellington, New Zealand. Having recently finished his degree at Victoria University of Wellington, specialising in AI, Galen builds AI agents, agent platforms and the full-stack applications around them. Browse his projects, writing on AI, and photography.'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/android-chrome-512x512.png`
 
 /**
@@ -39,7 +40,7 @@ export interface SeoOptions {
   socials?: MaybeRefOrGetter<SocialLink[] | undefined>
   /** Profile photo absolute URL for Person JSON-LD image */
   personImage?: MaybeRefOrGetter<string | undefined>
-  /** Job title for Person JSON-LD (e.g., "Software Engineer") */
+  /** Job title for Person JSON-LD and the home page title (e.g., "AI Software Engineer") */
   jobTitle?: MaybeRefOrGetter<string | undefined>
 }
 
@@ -50,9 +51,12 @@ export interface SeoOptions {
  * Supports Open Graph, Twitter Cards, canonical URLs, and JSON-LD.
  */
 export function useSeo(options: SeoOptions = {}) {
+  const jobTitle = computed(() => toValue(options.jobTitle) || DEFAULT_JOB_TITLE)
+
+  // Pages with their own title: "Kea | Galen Green". The home page: "Galen Green | AI Software Engineer"
   const fullTitle = computed(() => {
     const title = toValue(options.title)
-    return title ? `${title} | ${SITE_NAME}` : SITE_NAME
+    return title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} | ${jobTitle.value}`
   })
 
   const description = computed(() => toValue(options.description) || DEFAULT_DESCRIPTION)
@@ -66,15 +70,24 @@ export function useSeo(options: SeoOptions = {}) {
   const personJsonLd = computed(() => {
     const sameAs = socialsToSameAs(toValue(options.socials))
     const image = toValue(options.personImage)
-    const job = toValue(options.jobTitle) || 'Software Developer'
 
     return JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Person',
       name: SITE_NAME,
       url: SITE_URL,
-      jobTitle: job,
-      knowsAbout: ['Software Development', 'Web Development', 'Photography'],
+      jobTitle: jobTitle.value,
+      knowsAbout: [
+        'Artificial Intelligence',
+        'AI Agents',
+        'LLM Applications',
+        'Machine Learning',
+        'AI Safety',
+        'Software Engineering',
+        'TypeScript',
+        'Full-Stack Web Development',
+        'Photography',
+      ],
       ...(sameAs.length > 0 ? { sameAs } : {}),
       ...(image ? { image } : {}),
     })
@@ -145,4 +158,4 @@ export function useSeo(options: SeoOptions = {}) {
   })
 }
 
-export { SITE_NAME, SITE_URL, DEFAULT_DESCRIPTION }
+export { SITE_NAME, SITE_URL, DEFAULT_DESCRIPTION, DEFAULT_JOB_TITLE }
