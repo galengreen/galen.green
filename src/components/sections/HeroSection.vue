@@ -98,7 +98,7 @@ const foregroundParallaxStyle = computed(() => ({
       alt=""
       class="hero-layer hero-layer--background"
       :class="{ active: !isDark }"
-      fetchpriority="high"
+      :fetchpriority="isDark ? 'low' : 'high'"
       :img-style="backgroundParallaxStyle"
       aria-hidden
     />
@@ -111,7 +111,7 @@ const foregroundParallaxStyle = computed(() => ({
       alt=""
       class="hero-layer hero-layer--background"
       :class="{ active: isDark }"
-      fetchpriority="high"
+      :fetchpriority="isDark ? 'high' : 'low'"
       :img-style="backgroundParallaxStyle"
       aria-hidden
     />

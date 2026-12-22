@@ -12,6 +12,7 @@
  * Options:
  *   --dry-run    Show what would be regenerated without making changes
  *   --batch=N    Process N items at a time (default: 5)
+ *   --failed-only  Only regenerate media whose processing failed
  */
 
 import { regenerateMedia } from '../lib/regenerateMedia'
@@ -19,6 +20,7 @@ import { regenerateMedia } from '../lib/regenerateMedia'
 async function runRegenerateMedia() {
   const args = process.argv.slice(2)
   const dryRun = args.includes('--dry-run')
+  const onlyFailed = args.includes('--failed-only')
   const batchArg = args.find((a) => a.startsWith('--batch='))
   const batchSize = batchArg ? parseInt(batchArg.split('=')[1], 10) : 5
 
@@ -26,6 +28,7 @@ async function runRegenerateMedia() {
   console.log('=========================')
   console.log(`Mode: ${dryRun ? 'DRY RUN' : 'LIVE'}`)
   console.log(`Batch size: ${batchSize}`)
+  console.log(`Scope: ${onlyFailed ? 'failed media only' : 'all media'}`)
   console.log('')
 
   // Import Payload
@@ -43,6 +46,7 @@ async function runRegenerateMedia() {
     batchSize,
     dryRun,
     logger: console.log,
+    onlyFailed,
     payload,
     runJobs: !dryRun,
   })

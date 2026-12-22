@@ -83,21 +83,70 @@ function toRelativeUrl(url: string): string {
   }
 }
 
+// The original upload is only ever served when it is small. Camera originals and
+// panoramas are often 10–40 MB, so a missing generated size must never fall back to them.
+const MAX_ORIGINAL_BYTES = 1_500_000
+const MAX_ORIGINAL_DIMENSION = 2560
+
+type MediaLike = {
+  filesize?: number
+  height?: number
+  sizes?: Record<string, { url?: string; width?: number } | undefined>
+  url?: string
+  width?: number
+}
+
+/**
+ * Whether the original upload is small enough to send to a browser
+ */
+function isOriginalSafe(media: MediaLike): boolean {
+  if (!media.url) return false
+  if (typeof media.filesize === 'number') return media.filesize <= MAX_ORIGINAL_BYTES
+  const longSide = Math.max(media.width || 0, media.height || 0)
+  return longSide > 0 && longSide <= MAX_ORIGINAL_DIMENSION
+}
+
+/**
+ * The original's URL, or '' when the original is too big to serve
+ */
+function getSafeOriginalUrl(media: MediaLike): string {
+  return isOriginalSafe(media) ? toRelativeUrl(media.url || '') : ''
+}
+
+/**
+ * Whether a media item has anything we're willing to show (a generated size, or a small original)
+ */
+export function hasUsableImage(media: MediaLike | undefined): boolean {
+  if (!media) return false
+  return WEBP_SIZES.some((size) => media.sizes?.[size]?.url) || isOriginalSafe(media)
+}
+
 /**
  * Get the URL for a media item, optionally at a specific size
- * Always returns a relative URL for proxying
+ * Always returns a relative URL for proxying.
+ * If that size wasn't generated, uses the nearest generated WebP size instead,
+ * and only falls back to the original when it's small; otherwise returns ''.
  */
-export function getImageUrl(
-  media: { url?: string; sizes?: Record<string, { url?: string }> } | undefined,
-  size?: AllImageSizeName,
-): string {
+export function getImageUrl(media: MediaLike | undefined, size?: AllImageSizeName): string {
   if (!media) return ''
 
   if (size && media.sizes?.[size]?.url) {
     return toRelativeUrl(media.sizes[size].url || '')
   }
 
-  return toRelativeUrl(media.url || '')
+  const generated = WEBP_SIZES.map((name) => ({ name, url: media.sizes?.[name]?.url }))
+    .filter((entry): entry is { name: ImageSizeName; url: string } => Boolean(entry.url))
+
+  if (generated.length > 0) {
+    const wanted = size ? WEBP_SIZES.indexOf(size.replace(/-avif$/, '') as ImageSizeName) : -1
+    // Prefer the smallest generated size at or above the one asked for, else the largest
+    const atOrAbove =
+      wanted >= 0 ? generated.find((entry) => WEBP_SIZES.indexOf(entry.name) >= wanted) : undefined
+    const pick = atOrAbove ?? generated[generated.length - 1]
+    return pick ? toRelativeUrl(pick.url) : ''
+  }
+
+  return getSafeOriginalUrl(media)
 }
 
 /**
@@ -132,7 +181,7 @@ export function getImageSrcset(
       toRelativeUrl(fullSize.url),
       getSizeWidth(media, 'full', fullSize),
     )
-  } else if (media.url) {
+  } else if (isOriginalSafe(media)) {
     appendSrcsetPart(srcsetParts, seen, toRelativeUrl(media.url), media.width)
   }
 
@@ -210,7 +259,12 @@ export function getBestImageUrlForWidthAndFormat(
   const bestMatch = availableSizes.find((entry) => entry.width >= targetWidth)
   if (bestMatch) return bestMatch.url
 
-  return availableSizes[availableSizes.length - 1]?.url || toRelativeUrl(media.url || '')
+  // Only the WebP lookup falls back to the original (and only a small one), so an
+  // AVIF miss lets the caller try WebP instead
+  return (
+    availableSizes[availableSizes.length - 1]?.url ||
+    (format === 'webp' ? getSafeOriginalUrl(media) : '')
+  )
 }
 
 /**
@@ -264,9 +318,10 @@ export function getAllImageUrls(media: Media | undefined): string[] {
     }
   }
 
-  // Add original URL
-  if (media.url) {
-    urls.add(toRelativeUrl(media.url))
+  // Add original URL, only when it's small
+  const originalUrl = getSafeOriginalUrl(media)
+  if (originalUrl) {
+    urls.add(originalUrl)
   }
 
   return Array.from(urls)
@@ -304,6 +359,7 @@ export function formatDate(dateString: string, options?: FormatDateOptions): str
 export function useMedia() {
   return {
     getImageUrl,
+    hasUsableImage,
     getImageSrcset,
     getImageSrcsetAvif,
     getImageSrcsets,

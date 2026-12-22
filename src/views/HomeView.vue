@@ -9,7 +9,7 @@ import PhotosSection from '@/components/sections/PhotosSection.vue'
 import ProjectsSection from '@/components/sections/ProjectsSection.vue'
 import { useHomeContent } from '@/composables/useHomeContent'
 import { useImagePreloader } from '@/composables/useImagePreloader'
-import { getImageUrl } from '@/composables/useMedia'
+import { getImageUrl, hasUsableImage } from '@/composables/useMedia'
 import { useSeo, toAbsoluteUrl } from '@/composables/useSeo'
 import type { SiteSettings } from '@/types'
 
@@ -20,6 +20,12 @@ const { prefetchOnIdle, criticalImagesLoaded } = useImagePreloader()
 const siteSettings = inject<Ref<SiteSettings | null>>('siteSettings', ref(null))
 
 const { about, projects, blogPosts, photos, githubStats, error, loading } = useHomeContent()
+
+// Photos whose resizing hasn't finished (or failed) have nothing small enough to show yet
+const visiblePhotos = computed(() => photos.value.filter((photo) => hasUsableImage(photo.image)))
+
+// Only the first rows of the photo grid are worth fetching before the visitor scrolls
+const PREFETCH_PHOTO_COUNT = 6
 
 // Computed helpers for site settings
 const siteName = computed(() => ({
@@ -57,7 +63,7 @@ useSeo({
 
 // Prefetch remaining images during idle time once critical images are loaded
 watch(
-  [criticalImagesLoaded, projects, photos, blogPosts],
+  [criticalImagesLoaded, projects, visiblePhotos, blogPosts],
   ([loaded]) => {
     if (!loaded) return
 
@@ -71,12 +77,10 @@ watch(
       }
     })
 
-    // Photo images (medium size for grid view)
-    photos.value.forEach((photo) => {
+    // First few photos, at the grid's medium size only (the lightbox loads its own)
+    visiblePhotos.value.slice(0, PREFETCH_PHOTO_COUNT).forEach((photo) => {
       if (photo.image) {
         urlsToPrefetch.push(getImageUrl(photo.image, 'md'))
-        // Also prefetch large for expanded view
-        urlsToPrefetch.push(getImageUrl(photo.image, 'lg'))
       }
     })
 
@@ -127,7 +131,7 @@ watch(
 
       <BlogSection :title="sectionTitles.blog" :posts="blogPosts" :loading="loading.blog" />
 
-      <PhotosSection :title="sectionTitles.photos" :photos="photos" :loading="loading.photos" />
+      <PhotosSection :title="sectionTitles.photos" :photos="visiblePhotos" :loading="loading.photos" />
 
       <ContactSection :title="sectionTitles.contact" />
 
