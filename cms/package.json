@@ -8,7 +8,8 @@
     "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "generate:types": "payload generate:types",
-    "generate:importmap": "payload generate:importmap"
+    "generate:importmap": "payload generate:importmap",
+    "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@payloadcms/db-mongodb": "3.91.0",

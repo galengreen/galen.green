@@ -151,6 +151,8 @@ export interface ContributionWeek {
 export interface ContributionDay {
   date: string
   contributionCount: number
+  /** GitHub's own 0-4 level; the graph uses its own scale instead */
+  contributionLevel?: number
 }
 
 // API Response types

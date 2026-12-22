@@ -156,7 +156,7 @@ export const contact = {
 }
 
 /**
- * GitHub Stats API (custom endpoint)
+ * GitHub Stats API (custom endpoint; the CMS refreshes it from GitHub when over an hour old)
  */
 export const github = {
   async getStats(): Promise<GitHubStats> {
@@ -165,16 +165,6 @@ export const github = {
     })
     if (!response.ok) {
       throw new Error('Failed to fetch GitHub stats')
-    }
-    return response.json()
-  },
-
-  async refreshStats(): Promise<GitHubStats> {
-    const response = await fetch(apiUrl('/github-stats'), {
-      method: 'POST',
-    })
-    if (!response.ok) {
-      throw new Error('Failed to refresh GitHub stats')
     }
     return response.json()
   },

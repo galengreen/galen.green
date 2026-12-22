@@ -5,7 +5,7 @@ export const GitHubStats: GlobalConfig = {
   slug: 'github-stats',
   label: 'GitHub Stats',
   admin: {
-    description: 'Cached GitHub contribution data (auto-updated daily)',
+    description: "Cached GitHub contribution data. Refreshed from GitHub's public contributions page when a visit finds it over an hour old; no token needed.",
   },
   access: {
     read: () => true,
