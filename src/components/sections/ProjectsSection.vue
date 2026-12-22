@@ -10,7 +10,7 @@ import ContentLightbox from '@/components/ui/ContentLightbox.vue'
 import LightboxContent from '@/components/ui/LightboxContent.vue'
 import ProjectGallery from '@/components/ui/ProjectGallery.vue'
 import RichText from '@/components/ui/RichText.vue'
-import { useDeepLink } from '@/composables/useDeepLink'
+import { itemPath, useDeepLink } from '@/composables/useDeepLink'
 import type { Project } from '@/types'
 
 const props = defineProps<{
@@ -50,7 +50,11 @@ const selectedProject = computed(
         :blur="12"
         class="project-card"
       >
-        <button class="project-link" @click="openProject(project.id)">
+        <a
+          class="project-link"
+          :href="itemPath('projects', project.slug)"
+          @click.exact.prevent="openProject(project.id)"
+        >
           <ResponsiveImage
             v-if="project.images?.[0]?.image"
             :media="project.images[0].image"
@@ -70,7 +74,7 @@ const selectedProject = computed(
               </span>
             </div>
           </div>
-        </button>
+        </a>
       </Card>
     </div>
 

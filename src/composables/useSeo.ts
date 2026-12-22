@@ -31,7 +31,7 @@ export interface SeoOptions {
   title?: MaybeRefOrGetter<string | undefined>
   description?: MaybeRefOrGetter<string | undefined>
   ogImage?: MaybeRefOrGetter<string | undefined>
-  ogType?: 'website' | 'article' | 'profile'
+  ogType?: MaybeRefOrGetter<'website' | 'article' | 'profile' | undefined>
   path?: MaybeRefOrGetter<string>
   publishedTime?: MaybeRefOrGetter<string | undefined>
   noindex?: boolean
@@ -108,7 +108,7 @@ export function useSeo(options: SeoOptions = {}) {
       { property: 'og:description', content: description },
       { property: 'og:image', content: ogImage },
       { property: 'og:url', content: canonicalUrl },
-      { property: 'og:type', content: options.ogType || 'website' },
+      { property: 'og:type', content: computed(() => toValue(options.ogType) || 'website') },
       { property: 'og:site_name', content: SITE_NAME },
       { property: 'og:locale', content: 'en_NZ' },
 

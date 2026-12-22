@@ -66,6 +66,13 @@ export interface ProjectImage {
   caption?: string
 }
 
+/** SEO fields filled in by Payload's SEO plugin */
+export interface SeoMeta {
+  title?: string | null
+  description?: string | null
+  image?: Media | string | null
+}
+
 export interface Project {
   id: string
   title: string
@@ -78,6 +85,7 @@ export interface Project {
   githubUrl?: string
   date: string
   featured: boolean
+  meta?: SeoMeta
 }
 
 export interface BlogPost {
@@ -89,6 +97,7 @@ export interface BlogPost {
   coverImage?: Media
   date: string
   published: boolean
+  meta?: SeoMeta
 }
 
 export interface About {
