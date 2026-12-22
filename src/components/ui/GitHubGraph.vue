@@ -2,10 +2,13 @@
 import { computed, ref } from 'vue'
 import Card from '@/components/ui/CustomCard.vue'
 import type { ContributionWeek } from '@/types'
+import { contributionLevel, contributionThresholds } from '@/utils/contributionLevels'
 
 const props = defineProps<{
   contributionGraph: ContributionWeek[]
   totalContributions: number
+  currentStreak?: number | null
+  longestStreak?: number | null
 }>()
 
 // Constants
@@ -28,27 +31,34 @@ const cardWrapperRef = ref<HTMLElement | null>(null)
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// Get the contribution level (0-4) based on count
-const getContributionLevel = (count: number): number => {
-  if (count === 0) return 0
-  if (count <= 3) return 1
-  if (count <= 6) return 2
-  if (count <= 9) return 3
-  return 4
-}
-
-// Format the weeks data for display
+// Format the weeks data for display, with colour levels scaled to this year's own range
 const displayWeeks = computed(() => {
   const weeks = Array.isArray(props.contributionGraph) ? props.contributionGraph : []
+  const thresholds = contributionThresholds(
+    weeks.flatMap((week) => week.contributionDays.map((day) => day.contributionCount)),
+  )
 
   return weeks.map((week) => ({
     days: week.contributionDays.map((day) => ({
       date: day.date,
       count: day.contributionCount,
-      level: getContributionLevel(day.contributionCount),
+      level: contributionLevel(day.contributionCount, thresholds),
     })),
   }))
 })
+
+const totalLabel = computed(() => (props.totalContributions ?? 0).toLocaleString('en-NZ'))
+
+const formatDays = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'}`
+
+const streaks = computed(() =>
+  [
+    { label: 'Current streak', value: props.currentStreak },
+    { label: 'Longest streak', value: props.longestStreak },
+  ].filter(
+    (streak): streak is { label: string; value: number } => typeof streak.value === 'number',
+  ),
+)
 
 // Calculate SVG dimensions
 const weekCount = computed(() => displayWeeks.value.length)
@@ -150,7 +160,7 @@ const legendY = computed(() => TOP_LABEL_HEIGHT + DAYS_IN_WEEK * (SQUARE_SIZE + 
       <template #header>
         <div class="graph-header">
           <span class="graph-title">GitHub Activity</span>
-          <span class="graph-total">{{ totalContributions }} contributions in the last year</span>
+          <span class="graph-total">{{ totalLabel }} contributions in the last year</span>
         </div>
       </template>
 
@@ -220,6 +230,13 @@ const legendY = computed(() => TOP_LABEL_HEIGHT + DAYS_IN_WEEK * (SQUARE_SIZE + 
           </g>
         </svg>
       </div>
+
+      <dl v-if="streaks.length" class="graph-streaks">
+        <div v-for="streak in streaks" :key="streak.label" class="graph-streak">
+          <dt>{{ streak.label }}</dt>
+          <dd>{{ formatDays(streak.value) }}</dd>
+        </div>
+      </dl>
     </Card>
 
     <!-- HTML Tooltip (positioned relative to wrapper, outside overflow:hidden container) -->
@@ -263,6 +280,30 @@ const legendY = computed(() => TOP_LABEL_HEIGHT + DAYS_IN_WEEK * (SQUARE_SIZE + 
   font-size: 10px;
   fill: var(--color-muted);
   font-family: var(--font-sans);
+}
+
+.graph-streaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+}
+
+.graph-streak {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.graph-streak dt {
+  color: var(--color-muted);
+}
+
+.graph-streak dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 /* Contribution day squares */

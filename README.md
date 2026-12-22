@@ -97,6 +97,16 @@ VITE_PAYLOAD_URL=http://localhost:3000 npm run build
 
 See `.env.example` and `cms/.env.example` for the current variable set.
 
+### GitHub contributions graph
+
+`GET /api/github-stats` serves the `github-stats` global. When the stored data is over an hour
+old, the CMS refreshes it from GitHub's public page
+`https://github.com/users/<username>/contributions` (no token needed) and stores the days,
+total and streaks. If GitHub fails or the page can't be parsed, it keeps serving the last good
+data and waits 10 minutes before trying again. The username is set in the admin under
+Globals → GitHub Stats. `cd cms && npm test` runs the parser tests
+(`LIVE_GITHUB=<username> npm test` also reads the live page).
+
 ## Commands
 
 ### Frontend
