@@ -6,7 +6,7 @@ import type { SocialLink } from '@/types'
 const SITE_NAME = 'Galen Green'
 const SITE_URL = 'https://galen.green'
 const DEFAULT_DESCRIPTION =
-  'Galen Green is a software engineer and photographer based in Wellington, New Zealand. Currently finishing his final year at Victoria University of Wellington specialising in AI, Galen builds full-stack web applications, works with machine learning, and explores autonomous robotics. Browse his projects, blog posts, and photography portfolio.'
+  'Galen Green is a software engineer and photographer based in Wellington, New Zealand. Having recently finished his degree at Victoria University of Wellington, specialising in AI, Galen builds full-stack web applications, works with machine learning, and explores autonomous robotics. Browse his projects, blog posts, and photography portfolio.'
 const DEFAULT_OG_IMAGE = `${SITE_URL}/android-chrome-512x512.png`
 
 /**
